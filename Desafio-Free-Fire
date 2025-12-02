@@ -1,0 +1,224 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <time.h>
+
+#define MAX 20
+
+// -------------------------------------------------------------
+// STRUCT PRINCIPAL: COMPONENTE DA TORRE
+// -------------------------------------------------------------
+typedef struct {
+    char nome[30];
+    char tipo[20];
+    int prioridade;
+} Componente;
+
+// -------------------------------------------------------------
+// FUNÇÃO PARA MOSTRAR TODOS OS COMPONENTES
+// -------------------------------------------------------------
+void mostrarComponentes(Componente vet[], int n) {
+    printf("\n===== COMPONENTES =====\n");
+    for (int i = 0; i < n; i++) {
+        printf("%d) Nome: %-20s Tipo: %-15s Prioridade: %d\n",
+               i + 1, vet[i].nome, vet[i].tipo, vet[i].prioridade);
+    }
+    printf("========================\n");
+}
+
+// -------------------------------------------------------------
+// BUBBLE SORT — Ordenar por NOME (string)
+// -------------------------------------------------------------
+long bubbleSortNome(Componente vet[], int n) {
+    long comparacoes = 0;
+    Componente temp;
+
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
+            comparacoes++;
+            if (strcmp(vet[j].nome, vet[j + 1].nome) > 0) {
+                temp = vet[j];
+                vet[j] = vet[j + 1];
+                vet[j + 1] = temp;
+            }
+        }
+    }
+    return comparacoes;
+}
+
+// -------------------------------------------------------------
+// INSERTION SORT — Ordenar por TIPO (string)
+// -------------------------------------------------------------
+long insertionSortTipo(Componente vet[], int n) {
+    long comparacoes = 0;
+    for (int i = 1; i < n; i++) {
+        Componente chave = vet[i];
+        int j = i - 1;
+
+        while (j >= 0 && strcmp(vet[j].tipo, chave.tipo) > 0) {
+            comparacoes++;
+            vet[j + 1] = vet[j];
+            j--;
+        }
+
+        vet[j + 1] = chave;
+    }
+    return comparacoes;
+}
+
+// -------------------------------------------------------------
+// SELECTION SORT — Ordenar por PRIORIDADE (int)
+// -------------------------------------------------------------
+long selectionSortPrioridade(Componente vet[], int n) {
+    long comparacoes = 0;
+    for (int i = 0; i < n - 1; i++) {
+        int min = i;
+
+        for (int j = i + 1; j < n; j++) {
+            comparacoes++;
+            if (vet[j].prioridade < vet[min].prioridade)
+                min = j;
+        }
+
+        if (min != i) {
+            Componente temp = vet[i];
+            vet[i] = vet[min];
+            vet[min] = temp;
+        }
+    }
+    return comparacoes;
+}
+
+// -------------------------------------------------------------
+// BUSCA BINÁRIA — SOMENTE APÓS ORDENAÇÃO POR NOME
+// -------------------------------------------------------------
+int buscaBinariaPorNome(Componente vet[], int n, char chave[]) {
+    int ini = 0, fim = n - 1, meio;
+
+    while (ini <= fim) {
+        meio = (ini + fim) / 2;
+
+        int cmp = strcmp(vet[meio].nome, chave);
+
+        if (cmp == 0) return meio;
+        else if (cmp < 0) ini = meio + 1;
+        else fim = meio - 1;
+    }
+    return -1; // não encontrado
+}
+
+// -------------------------------------------------------------
+// MEDIR TEMPO — Executa um algoritmo e retorna o tempo gasto
+// -------------------------------------------------------------
+double medirTempo(long (*algoritmo)(Componente[], int), 
+                  Componente vet[], int n, long *comparacoes) {
+
+    clock_t inicio = clock();
+    *comparacoes = algoritmo(vet, n);
+    clock_t fim = clock();
+
+    return (double)(fim - inicio) / CLOCKS_PER_SEC;
+}
+
+// -------------------------------------------------------------
+// MAIN — MENU PRINCIPAL
+// -------------------------------------------------------------
+int main() {
+    Componente vet[MAX];
+    int n = 0;
+    int opcao;
+    char busca[30];
+
+    printf("===== SISTEMA DE MONTAGEM DA TORRE DE FUGA =====\n");
+
+    // Entrada dos componentes
+    printf("Quantos componentes deseja cadastrar (1 a 20)? ");
+    scanf("%d", &n);
+    getchar(); // limpar buffer
+
+    for (int i = 0; i < n; i++) {
+        printf("\nComponente %d:\n", i + 1);
+
+        printf("Nome: ");
+        fgets(vet[i].nome, 30, stdin);
+        vet[i].nome[strcspn(vet[i].nome, "\n")] = '\0';
+
+        printf("Tipo: ");
+        fgets(vet[i].tipo, 20, stdin);
+        vet[i].tipo[strcspn(vet[i].tipo, "\n")] = '\0';
+
+        printf("Prioridade (1 a 10): ");
+        scanf("%d", &vet[i].prioridade);
+        getchar();
+    }
+
+    do {
+        printf("\n===== MENU =====\n");
+        printf("1 — Ordenar por nome (Bubble Sort)\n");
+        printf("2 — Ordenar por tipo (Insertion Sort)\n");
+        printf("3 — Ordenar por prioridade (Selection Sort)\n");
+        printf("4 — Buscar componente por nome (binária)\n");
+        printf("5 — Mostrar componentes\n");
+        printf("0 — Sair\n");
+        printf("Escolha: ");
+        scanf("%d", &opcao);
+        getchar();
+
+        long comparacoes;
+        double tempo;
+
+        switch (opcao) {
+            case 1:
+                tempo = medirTempo(bubbleSortNome, vet, n, &comparacoes);
+                printf("\nOrdenado por NOME!\n");
+                printf("Comparações: %ld\n", comparacoes);
+                printf("Tempo: %.6f segundos\n", tempo);
+                break;
+
+            case 2:
+                tempo = medirTempo(insertionSortTipo, vet, n, &comparacoes);
+                printf("\nOrdenado por TIPO!\n");
+                printf("Comparações: %ld\n", comparacoes);
+                printf("Tempo: %.6f segundos\n", tempo);
+                break;
+
+            case 3:
+                tempo = medirTempo(selectionSortPrioridade, vet, n, &comparacoes);
+                printf("\nOrdenado por PRIORIDADE!\n");
+                printf("Comparações: %ld\n", comparacoes);
+                printf("Tempo: %.6f segundos\n", tempo);
+                break;
+
+            case 4:
+                printf("Digite o nome do componente para buscar: ");
+                fgets(busca, 30, stdin);
+                busca[strcspn(busca, "\n")] = '\0';
+
+                printf("\n(ATENÇÃO: a busca binária só funciona se já ordenado por NOME)\n");
+
+                int pos = buscaBinariaPorNome(vet, n, busca);
+                if (pos != -1) {
+                    printf("Componente encontrado!\n");
+                    printf("Nome: %s | Tipo: %s | Prioridade: %d\n",
+                           vet[pos].nome, vet[pos].tipo, vet[pos].prioridade);
+                } else {
+                    printf("Componente NÃO encontrado.\n");
+                }
+                break;
+
+            case 5:
+                mostrarComponentes(vet, n);
+                break;
+
+            case 0:
+                printf("Saindo...\n");
+                break;
+
+            default:
+                printf("Opção inválida!\n");
+        }
+
+    } while (opcao != 0);
+
+    return 0;
+}
